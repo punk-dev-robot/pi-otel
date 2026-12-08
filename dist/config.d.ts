@@ -12,6 +12,8 @@ export interface OtelConfig {
     headers: Record<string, string>;
     serviceName: string;
     captureContent: ContentCapture;
+    /** Mask secrets in exported content (default true). See redact.ts. */
+    redact: boolean;
     spanNaming: SpanNaming;
     sampleRatio: number;
     propagateToShell: boolean;

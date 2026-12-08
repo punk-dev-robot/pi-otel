@@ -130,6 +130,13 @@ export function resolveConfig(cwd) {
     };
     const serviceName = process.env.OTEL_SERVICE_NAME ?? merged?.serviceName ?? "pi";
     const captureContent = normalizeCapture(process.env.PI_OTEL_CAPTURE_CONTENT ?? merged?.captureContent);
+    // On unless explicitly turned off; env wins over settings.
+    const envRedact = process.env.PI_OTEL_REDACT?.trim().toLowerCase();
+    const redact = envRedact === "0" || envRedact === "false"
+        ? false
+        : envRedact === "1" || envRedact === "true"
+            ? true
+            : merged?.redact !== false;
     const spanNaming = normalizeSpanNaming(process.env.PI_OTEL_SPAN_NAMING ?? merged?.spanNaming);
     const sampleRatio = typeof merged?.sampleRatio === "number" ? merged.sampleRatio : 1.0;
     const envTrue = (v) => v === "1" || v === "true";
@@ -140,6 +147,7 @@ export function resolveConfig(cwd) {
         headers,
         serviceName,
         captureContent,
+        redact,
         spanNaming,
         sampleRatio,
         propagateToShell: envTrue(process.env.PI_OTEL_PROPAGATE_TO_SHELL) ||

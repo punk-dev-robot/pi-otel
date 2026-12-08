@@ -4,6 +4,7 @@
  * Names follow the OTel GenAI semantic conventions:
  * https://opentelemetry.io/docs/specs/semconv/gen-ai/
  */
+import { redactSecrets } from "./redact.js";
 // Conversation / agent identity
 export const ATTR_CONVERSATION_ID = "gen_ai.conversation.id";
 export const ATTR_AGENT_NAME = "gen_ai.agent.name";
@@ -87,7 +88,9 @@ export const GEN_AI_AGENT_NAME_PI = "pi";
 // Value used for ATTR_SYSTEM across this extension.
 export const GEN_AI_SYSTEM_PI = "pi";
 /**
- * Truncate a string attribute to ~60 KB (Claude Code parity, SPEC §7).
+ * Stringify, redact secrets (see redact.ts), then truncate to ~60 KB (Claude
+ * Code parity, SPEC §7). Every exported content value goes through here;
+ * redaction runs before truncation so the clamp cannot split a secret.
  */
 const MAX_ATTR_BYTES = 60 * 1024;
 export function clampAttr(value) {
@@ -102,6 +105,7 @@ export function clampAttr(value) {
             s = String(value);
         }
     }
+    s = redactSecrets(s);
     if (Buffer.byteLength(s, "utf8") <= MAX_ATTR_BYTES)
         return s;
     // Byte-safe truncation: shrink until <= limit

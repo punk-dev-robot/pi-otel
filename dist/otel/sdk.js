@@ -22,8 +22,10 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor, ParentBasedSampler, TraceIdRatioBasedSampler, } from "@opentelemetry/sdk-trace-base";
 import { ATTR_SERVICE_INSTANCE_ID, ATTR_SERVICE_NAME, } from "@opentelemetry/semantic-conventions/incubating";
 import { ATTR_PI_CWD } from "../attrs.js";
+import { setRedactionEnabled } from "../redact.js";
 import { buildBridgeDiagLogger, resetLogHandles } from "./logs.js";
 import { resetMetricHandles } from "./metrics.js";
+import { RedactingLogRecordExporter, RedactingSpanExporter, } from "./redact-exporter.js";
 let sdk = null;
 let initOnce = false;
 let foreignWarned = false;
@@ -129,6 +131,9 @@ function pickByProtocol(cfg, signal, ctors) {
 export function initSdk(cfg, notify, opts = {}) {
     if (!cfg.enabled || !cfg.signals.traces)
         return null;
+    // Process-global, like the SDK; the exporter wrappers stay installed and
+    // consult this flag per export.
+    setRedactionEnabled(cfg.redact);
     if (initOnce)
         return sdk;
     // A second registration does not throw: @opentelemetry/api logs a diag
@@ -155,7 +160,7 @@ export function initSdk(cfg, notify, opts = {}) {
         proto: ProtoExporter,
         http: HttpExporter,
     });
-    const spanProcessor = new BatchSpanProcessor(traceExporter);
+    const spanProcessor = new BatchSpanProcessor(new RedactingSpanExporter(traceExporter));
     const sampler = cfg.sampleRatio < 1.0
         ? new ParentBasedSampler({
             root: new TraceIdRatioBasedSampler(cfg.sampleRatio),
@@ -183,7 +188,9 @@ export function initSdk(cfg, notify, opts = {}) {
             proto: LogProtoExporter,
             http: LogHttpExporter,
         });
-        sdkOpts.logRecordProcessors = [new BatchLogRecordProcessor(logExporter)];
+        sdkOpts.logRecordProcessors = [
+            new BatchLogRecordProcessor(new RedactingLogRecordExporter(logExporter)),
+        ];
     }
     sdk = new NodeSDK(sdkOpts);
     try {
