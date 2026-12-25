@@ -38,6 +38,7 @@ const FAKE = {
   slackA: `${"xox"}a-2-FAKEfakeFAKEfake12`,
   slackR: `${"xox"}r-FAKEfakeFAKEfake12`,
   aws: `${"AK"}IAFAKEFAKEFAKE1234`,
+  logfire: `pylf_v1_eu_${filler(43, ALNUM)}`,
 };
 const ENV_VALUE = "s3cr3t-FAKE-value-123";
 
@@ -158,6 +159,34 @@ test("masks env assignments inside JSON-escaped content (tool args, nested JSON)
     // Still valid JSON after masking.
     assert.doesNotThrow(() => JSON.parse(out), label);
   }
+});
+
+// Why: OTLP headers and curl commands carry the credential after a scheme word,
+// so masking only up to the first space would leave the credential itself.
+for (const [form, text] of [
+  ["curl header", `curl -H "Authorization: Bearer ${ENV_VALUE}" https://x`],
+  ["json header", JSON.stringify({ Authorization: `Bearer ${ENV_VALUE}` })],
+  [
+    "json-escaped header",
+    JSON.stringify(JSON.stringify({ authorization: `Basic ${ENV_VALUE}` })),
+  ],
+  ["OTLP headers with scheme", `H='Authorization=Bearer ${ENV_VALUE}'`],
+  ["OTLP headers without scheme", `H='Authorization=${ENV_VALUE}'`],
+]) {
+  test(`masks Authorization credentials: ${form}`, () => {
+    const out = redactSecrets(text);
+    assertMasked(out, ENV_VALUE, form);
+    assert.equal(redactSecrets(out), out, "idempotent");
+  });
+}
+
+test("negative: Authorization without a credential is left alone", () => {
+  for (const t of [
+    "Authorization: Bearer $TOKEN",
+    "authorization_url=https://example.com/oauth",
+    "Bearer tokens are described in the authorization docs",
+  ])
+    assert.equal(redactSecrets(t), t);
 });
 
 test("negative: ordinary text is left alone", () => {

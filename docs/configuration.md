@@ -110,7 +110,9 @@ Masked patterns:
 | `github` | `ghp_` / `gho_` / `ghs_` / `ghu_` / `ghr_` / `github_pat_` |
 | `slack` | `xoxa-` / `xoxb-` / `xoxp-` / `xoxr-` |
 | `aws` | access key ids `AKIA` + 16 chars |
-| `env` | the **value** of an assignment whose key contains `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD` or `CREDENTIAL` (any case): `export FOO_TOKEN=v`, `FOO_TOKEN="v"`, `FOO_TOKEN='v'`, `"FOO_TOKEN": "v"`, and the JSON-escaped forms (`\"FOO_TOKEN\": \"v\"`, `FOO_TOKEN=\"v\"`) |
+| `logfire` | `pylf_…` (20+ chars) |
+| `auth` | `Bearer …` / `Basic …` credentials after `Authorization:` or `Authorization=` |
+| `env` | the **value** of an assignment whose key contains `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD` or `CREDENTIAL`, or is `Authorization` (any case): `export FOO_TOKEN=v`, `FOO_TOKEN="v"`, `FOO_TOKEN='v'`, `"FOO_TOKEN": "v"`, and the JSON-escaped forms (`\"FOO_TOKEN\": \"v\"`, `FOO_TOKEN=\"v\"`) |
 
 Env values that are variable or command references (`$OTHER`, `$(op read …)`), short integers or booleans (`max_tokens=4096`, `USE_KEY=true`) are left alone.
 

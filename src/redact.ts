@@ -69,10 +69,19 @@ const TOKEN_PATTERNS: Array<[kind: string, re: RegExp]> = [
   ],
   ["slack", new RegExp(String.raw`${START}xox[abpr]-[A-Za-z0-9\-]{10,}`, "g")],
   ["aws", /(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![A-Z0-9])/g],
+  // Pydantic Logfire: pylf_v1_<region>_...
+  ["logfire", new RegExp(String.raw`${START}pylf_[A-Za-z0-9_\-]{20,}`, "g")],
+  // `Authorization: Bearer v` / `Authorization=Basic v`, plain or JSON-escaped.
+  // Matches scheme and credential together: the env-style pass below stops at
+  // whitespace and would mask only the scheme.
+  [
+    "auth",
+    /(?<=authorization\\*["']?\s*[:=]\s*\\*["']?)(?:Bearer|Basic)\s+(?!\[REDACTED|\$)[A-Za-z0-9._~+/=-]{8,}/gi,
+  ],
 ];
 
 // Env-style key: an identifier containing one of the sensitive words.
-const KEY = String.raw`(?:[A-Za-z_][A-Za-z0-9_.\-]*?)?(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)[A-Za-z0-9_.\-]*`;
+const KEY = String.raw`(?:[A-Za-z_][A-Za-z0-9_.\-]*?)?(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTHORIZATION(?![A-Za-z0-9_]))[A-Za-z0-9_.\-]*`;
 // Value must not be an already-redacted marker or a shell variable/command
 // reference (`TOKEN=$(op read …)`, `TOKEN="$OTHER"` are not secrets).
 const NOT_REF = String.raw`(?!\[REDACTED|\$)`;
