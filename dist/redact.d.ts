@@ -26,5 +26,7 @@ export declare function isRedactionEnabled(): boolean;
 export declare function redactSecrets(input: string): string;
 /** Redact a string or string[] attribute value; other types pass through. */
 export declare function redactValue<T>(v: T): T;
+/** Redact a command line: each argument, and the value after a secret flag. */
+export declare function redactArgs(args: string[]): string[];
 /** Shallow-copy an attributes record with every string value redacted. */
 export declare function redactAttributes<T extends Record<string, unknown>>(attrs: T | undefined): T | undefined;
