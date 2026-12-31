@@ -155,7 +155,7 @@ test("masks a whole key inside long log lines", () => {
   const key = KEYS["rsa pkcs8"];
   const logged = key
     .split("\n")
-    .map((l) => `${"service ".repeat(80)}| ${l}`)
+    .map((l) => `${"service ".repeat(120)}| ${l}`)
     .join("\n");
   assertNoBody(
     redactSecrets(logged).replaceAll("service ", ""),
