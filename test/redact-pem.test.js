@@ -151,6 +151,16 @@ test("masks a cut-off key whose lines were re-wrapped", () => {
   }
 });
 
+test("masks a re-wrapped tail whose last line wrapped in two", () => {
+  // Full 64-column lines only, so the last one also splits into 60 + 4.
+  const lines = wrap(randomB64(960))
+    .split("\n")
+    .flatMap((l) => wrap(l, 60).split("\n"));
+  const out = redactSecrets(`${lines.join("\n")}\n-----END PRIVATE KEY-----`);
+  for (const line of lines.filter((l) => l.length === 60))
+    assert.ok(!out.includes(line), out);
+});
+
 test("masks a whole key inside long log lines", () => {
   const key = KEYS["rsa pkcs8"];
   const logged = key

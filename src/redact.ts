@@ -124,7 +124,7 @@ const PEM_END = new RegExp(String.raw`-----END ${PEM_MARK}`, "g");
 // Body lines before an END whose BEGIN was cut off, matched on reversed text.
 const PEM_TAIL_REVERSED = new RegExp(
   // Up to two short lines next to END: the last data line and PGP's checksum.
-  String.raw`^\s*(?:${PEM_B64}+\s+){0,2}(?:${PEM_B64}{16,}\s+(?:${PEM_B64}{1,15}\s+(?=${PEM_B64}{16,}))?)*(?:${PEM_B64}{16,})?`,
+  String.raw`^\s*(?:${PEM_B64}+\s+){0,2}(?:${PEM_B64}{1,15}\s+(?=${PEM_B64}{16,}))?(?:${PEM_B64}{16,}\s+(?:${PEM_B64}{1,15}\s+(?=${PEM_B64}{16,}))?)*(?:${PEM_B64}{16,})?`,
 );
 const PEM_BODY = /[A-Za-z0-9+/]{16}/;
 // A base64 run, possibly wrapped over lines, that may decode to a PEM block.
