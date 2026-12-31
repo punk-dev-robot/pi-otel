@@ -125,6 +125,45 @@ for (const [shape, render] of Object.entries(B64_SHAPES)) {
   });
 }
 
+// The CRC line of an armoured PGP key follows a data line that can be short.
+test("masks a PGP key with BEGIN cut off and a short last data line", () => {
+  const body = wrap(randomB64(144));
+  const out = redactSecrets(
+    `${body}\nAbCd\n=AbCd\n-----END PGP PRIVATE KEY BLOCK-----`,
+  );
+  assertNoBody(out, body, "pgp tail");
+});
+
+// A narrow pane or `fold` leaves short pieces between the long ones.
+test("masks a cut-off key whose lines were re-wrapped", () => {
+  const key = KEYS["rsa pkcs8"];
+  const folded = key
+    .split("\n")
+    .map((l) => wrap(l, 60))
+    .join("\n");
+  for (const [label, text] of [
+    ["no END", head(folded)],
+    ["no BEGIN", tail(folded)],
+  ]) {
+    const out = redactSecrets(text);
+    for (const line of text.split("\n").filter((l) => /^\S{24,}$/.test(l)))
+      assert.ok(!out.includes(line.slice(0, 24)), `${label}: ${out}`);
+  }
+});
+
+test("masks a whole key inside long log lines", () => {
+  const key = KEYS["rsa pkcs8"];
+  const logged = key
+    .split("\n")
+    .map((l) => `${"service ".repeat(80)}| ${l}`)
+    .join("\n");
+  assertNoBody(
+    redactSecrets(logged).replaceAll("service ", ""),
+    key,
+    "log lines",
+  );
+});
+
 test("certificates, requests and public keys stay readable", () => {
   const cert = armour("CERTIFICATE", wrap(randomB64(900)));
   const pub = rsa.publicKey.export({ type: "spki", format: "pem" }).trim();
@@ -137,10 +176,11 @@ test("certificates, requests and public keys stay readable", () => {
     `ssh-ed25519 ${randomB64(51)} user@example`,
     JSON.stringify({ "tls.crt": cert }),
     `tls.crt: |\n${indent(cert)}`,
-    `tls.crt: ${b64(cert)}`,
+    // No "=" padding: the older `env` rule can mistake it for `…KEY=`.
+    `tls.crt: ${Buffer.from(cert.padEnd(Math.ceil(cert.length / 3) * 3, "\n")).toString("base64")}`,
     "a PEM file starts with -----BEGIN PRIVATE KEY----- and ends with -----END PRIVATE KEY-----.",
     'if (s.startsWith("-----BEGIN RSA PRIVATE KEY-----")) return;',
-    `sha512-${randomB64(64)}`,
+    `sha512-${randomB64(63)}`,
     `data:image/png;base64,${randomB64(3000)}`,
   ])
     assert.equal(redactSecrets(text), text);

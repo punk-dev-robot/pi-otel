@@ -117,7 +117,7 @@ Masked patterns:
 
 The resource attribute `process.command_args` is masked with the same patterns, and so is the argument after a flag ending in `key`, `token`, `secret` or `password` (`--api-key <value>`). This covers traces, logs and metrics. pi-otel uses a fixed list of resource detectors (env, process, host), so `OTEL_NODE_RESOURCE_DETECTORS` has no effect.
 
-Private keys that are **not** caught: key lines with neither the BEGIN nor the END line (a slice from the middle of a file); cut-off blocks whose lines each carry a prefix or their own quotes (`grep -n`, `cat -n`, a list of quoted lines); the key body or DER bytes without PEM lines; hex, gzip, URL or double base64 encoding; formats that are not PEM (PuTTY `.ppk`, SSH2 `---- BEGIN`, age).
+Private keys that are **not** caught: key lines with neither the BEGIN nor the END line (a slice from the middle of a file); cut-off blocks whose lines each carry a prefix or their own quotes (`grep -n`, `cat -n`, a list of quoted lines); the key body or DER bytes without PEM lines; base64 of a PEM block that is wrapped under 40 columns or has a prefix on each line; a cut-off key in JSON that writes `/` as `\/`; hex, gzip, URL or double base64 encoding; formats that are not PEM (PuTTY `.ppk`, SSH2 `---- BEGIN`, age).
 
 Env values that are variable or command references (`$OTHER`, `$(op read …)`), short integers or booleans (`max_tokens=4096`, `USE_KEY=true`) are left alone.
 

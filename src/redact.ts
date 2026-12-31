@@ -117,13 +117,14 @@ const PEM_B64 = String.raw`[A-Za-z0-9+/=]`;
 const PEM_HEADER = String.raw`(?:Proc-Type: *4, *ENCRYPTED|DEK-Info: *[A-Z0-9-]+, *[0-9A-F]+|(?:Version|Comment|Charset):[^\r\n"\\]{0,100}?(?=  |\r|\n))`;
 // A whole block, else BEGIN and whatever still looks like a key body (cut off).
 const PEM_BLOCK = new RegExp(
-  String.raw`-----BEGIN ${PEM_MARK}(?:(?:(?!-----BEGIN )[\s\S]){0,20000}?-----END ${PEM_MARK}|(?:\s+|${PEM_HEADER}|${PEM_B64}{16,}|${PEM_B64}+(?=\s*(?:["'\\…\[\-]|$)))*)`,
+  String.raw`-----BEGIN ${PEM_MARK}(?:(?:(?!-----BEGIN )[\s\S]){0,100000}?-----END ${PEM_MARK}|(?:\s+|${PEM_HEADER}|${PEM_B64}{16,}|${PEM_B64}{1,15}(?=\s+${PEM_B64}{16,})|${PEM_B64}+(?=\s*(?:["'\\…\[\-]|$)))*)`,
   "g",
 );
 const PEM_END = new RegExp(String.raw`-----END ${PEM_MARK}`, "g");
 // Body lines before an END whose BEGIN was cut off, matched on reversed text.
 const PEM_TAIL_REVERSED = new RegExp(
-  String.raw`^\s*(?:${PEM_B64}+\s+)?(?:${PEM_B64}{16,}\s+)*(?:${PEM_B64}{16,})?`,
+  // Up to two short lines next to END: the last data line and PGP's checksum.
+  String.raw`^\s*(?:${PEM_B64}+\s+){0,2}(?:${PEM_B64}{16,}\s+(?:${PEM_B64}{1,15}\s+(?=${PEM_B64}{16,}))?)*(?:${PEM_B64}{16,})?`,
 );
 const PEM_BODY = /[A-Za-z0-9+/]{16}/;
 // A base64 run, possibly wrapped over lines, that may decode to a PEM block.
